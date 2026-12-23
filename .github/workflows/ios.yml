@@ -1,0 +1,52 @@
+name: iOS
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "*.md"
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Generate project
+        run: |
+          xcodebuild -version
+          command -v xcodegen || brew install xcodegen
+          xcodegen generate
+      - name: Select an available iPhone
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 scripts/device.py)
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID" || xcrun simctl bootstatus "$UDID"
+      - name: Run unit and UI tests
+        run: |
+          set -o pipefail
+          xcodebuild test -scheme PermitDesk -project PermitDesk.xcodeproj \
+            -destination "platform=iOS Simulator,id=$UDID" \
+            -parallel-testing-enabled NO -resultBundlePath build/Tests.xcresult \
+            -derivedDataPath build/Data CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee build.log | grep -E "warning:|error:|Test [Cc]ase|Test [Ss]uite|Executed|TEST |Failing tests|Testing failed"
+      - name: Collect screenshots
+        if: always()
+        run: |
+          mkdir -p build/attachments
+          if test -d build/Tests.xcresult; then
+            xcrun xcresulttool export attachments --path build/Tests.xcresult --output-path build/attachments || true
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: simulator-results
+          path: |
+            build/attachments
+            build.log
+          retention-days: 7

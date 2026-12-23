@@ -1,0 +1,51 @@
+name: PermitDesk
+options:
+  deploymentTarget:
+    iOS: "16.0"
+  bundleIdPrefix: dev.asimonyan
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CLANG_ENABLE_OBJC_ARC: YES
+    GENERATE_INFOPLIST_FILE: YES
+    HEADER_SEARCH_PATHS: "$(inherited) $(SRCROOT)/App/Import"
+    TARGETED_DEVICE_FAMILY: "1,2"
+targets:
+  PermitDesk:
+    type: application
+    platform: iOS
+    sources:
+      - App
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.asimonyan.permitdesk
+        SWIFT_OBJC_BRIDGING_HEADER: App/Bridge.h
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Заявки
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+  PermitDeskTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: PermitDesk
+  PermitDeskUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: PermitDesk
+    settings:
+      base:
+        TEST_TARGET_NAME: PermitDesk
+schemes:
+  PermitDesk:
+    build:
+      targets:
+        PermitDesk: all
+    test:
+      gatherCoverageData: true
+      targets:
+        - PermitDeskTests
+        - PermitDeskUITests
