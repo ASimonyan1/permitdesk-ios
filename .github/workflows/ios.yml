@@ -11,8 +11,8 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: macos-26-intel
-    timeout-minutes: 22
+    runs-on: macos-15-intel
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,17 +27,35 @@ jobs:
           "$RUNNER_TEMP/xcodegen.artifactbundle/xcodegen-2.49.1-macosx/bin/xcodegen" generate
       - name: Select an available iPhone
         run: |
-          UDID=$(xcrun simctl list devices available -j | python3 scripts/device.py)
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          UDID=$(xcrun simctl list devices available -j | python3 scripts/device.py "$SDK")
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID" || xcrun simctl bootstatus "$UDID"
-      - name: Run unit and UI tests
+      - name: Compile app and both test bundles
+        timeout-minutes: 7
         run: |
           set -o pipefail
-          xcodebuild test -scheme PermitDesk -project PermitDesk.xcodeproj \
+          xcodebuild build-for-testing -scheme PermitDesk -project PermitDesk.xcodeproj \
             -destination "platform=iOS Simulator,id=$UDID" \
-            -parallel-testing-enabled NO -resultBundlePath build/Tests.xcresult \
-            -derivedDataPath build/Data \
-            2>&1 | tee build.log | grep -E "warning:|error:|Test [Cc]ase|Test [Ss]uite|Executed|TEST |Failing tests|Testing failed"
+            -derivedDataPath build/Data -quiet 2>&1 | tee build.log
+      - name: Wait for SpringBoard
+        timeout-minutes: 4
+        run: xcrun simctl bootstatus "$UDID" -b
+      - name: Run unit tests
+        timeout-minutes: 4
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -scheme PermitDesk -project PermitDesk.xcodeproj \
+            -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath build/Data \
+            -parallel-testing-enabled NO -only-testing:PermitDeskTests 2>&1 | tee -a build.log
+      - name: Run UI tests
+        timeout-minutes: 6
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -scheme PermitDesk -project PermitDesk.xcodeproj \
+            -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath build/Data \
+            -parallel-testing-enabled NO -only-testing:PermitDeskUITests \
+            -resultBundlePath build/Tests.xcresult 2>&1 | tee -a build.log
       - name: Collect screenshots
         if: always()
         run: |
