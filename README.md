@@ -1,5 +1,6 @@
 # PermitDesk · Городские заявки
 
+[![Swift](https://github.com/ASimonyan1/permitdesk-ios/actions/workflows/feed.yml/badge.svg)](https://github.com/ASimonyan1/permitdesk-ios/actions/workflows/feed.yml)
 [![iOS](https://github.com/ASimonyan1/permitdesk-ios/actions/workflows/ios.yml/badge.svg)](https://github.com/ASimonyan1/permitdesk-ios/actions/workflows/ios.yml)
 
 Мобильный справочник заявок для iOS 16+. Сотрудник может найти обращение по номеру, теме или району, уточнить статус и сохранить карточку в закладки. Просмотр доступен и без сети. Все адреса и данные в примере вымышлены.
@@ -23,9 +24,16 @@ open PermitDesk.xcodeproj
 
 - [Сетевой слой](App/Feed.swift) запрашивает по HTTPS [статический JSON](App/tickets.json) из репозитория. Это учебная лента только для чтения. Файл ограничен 256 КиБ. При первом запуске доступен встроенный пример.
 - [Импорт на Objective-C](App/Import/PDImporter.m) через NSOperationQueue проверяет обязательные поля, уникальность идентификаторов, статусы и время UTC. Ошибка одной записи отклоняет весь ответ. Результат возвращается через главную очередь GCD.
-- [Адаптер Swift](App/Ticket.swift) преобразует записи в типизированные модели. [TicketStore](App/TicketStore.swift) обновляет данные на MainActor. Только последний запрос может изменить список и локальную копию. Для небольшого набора записей и закладок используется UserDefaults.
+- [Адаптер Swift](App/TicketParser.swift) преобразует записи в [модели заявок](App/Ticket.swift). [TicketStore](App/TicketStore.swift) обновляет данные на MainActor. Только последний запрос может изменить список и локальную копию. Для небольшого набора записей и закладок используется UserDefaults.
 - [Интерфейс SwiftUI](App/UI) обновляет список и закладки из одного хранилища. Закладки привязаны к идентификаторам и не отправляются на сервер.
 
 ## Что проверяется
+
+На Linux и macOS можно отдельно проверить модель, сортировку и поиск на тестовых заявках без Xcode.
+
+```sh
+swiftc App/Ticket.swift scripts/CheckFeed.swift -o /tmp/check-permitdesk
+/tmp/check-permitdesk App/tickets.json
+```
 
 [Objective-C XCTest](Tests/PDImporterTests.m) проверяет формат данных, отмену и очередь доставки. [Тесты на Swift](Tests/TicketStoreTests.swift) воспроизводят изменение порядка ответов и повторный запуск после сбоя. [XCUITest](UITests) проверяет закладки, поиск и фильтрацию в симуляторе. Для UI-тестов приложение запускается с `-uiTesting`, читает локальный пример и использует отдельное хранилище.

@@ -1,0 +1,27 @@
+name: Swift model
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "*.md"
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sample:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Parse Swift sources
+        run: |
+          swiftc --version
+          swiftc -frontend -parse App/*.swift App/UI/*.swift Tests/*.swift UITests/*.swift
+      - name: Exercise sorting, search and schema with the bundled data
+        run: |
+          swiftc App/Ticket.swift scripts/CheckFeed.swift -o "$RUNNER_TEMP/check-feed"
+          "$RUNNER_TEMP/check-feed" App/tickets.json

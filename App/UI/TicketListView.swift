@@ -26,12 +26,7 @@ private struct TicketBrowser: View {
     }
 
     private var matches: [Ticket] {
-        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !term.isEmpty else { return source }
-        return source.filter { ticket in
-            [ticket.id, ticket.title, ticket.category, ticket.district, ticket.details]
-                .contains { $0.localizedStandardContains(term) }
-        }
+        source.filter { $0.matches(query) }
     }
 
     private var results: [Ticket] {

@@ -21,6 +21,18 @@ struct Ticket: Identifiable, Hashable {
     let updatedAt: Date
     let category: String
 
+    func matches(_ text: String) -> Bool {
+        let term = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return term.isEmpty || [id, title, category, district, details].contains {
+            $0.range(of: term, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+        }
+    }
+
+    static func newestFirst(_ a: Ticket, _ b: Ticket) -> Bool {
+        if a.updatedAt == b.updatedAt { return a.id < b.id }
+        return a.updatedAt > b.updatedAt
+    }
+
     init(fields: [String: String], clock: ISO8601DateFormatter) throws {
         guard let id = fields["id"], let title = fields["title"],
               let district = fields["district"], let details = fields["details"],
@@ -49,29 +61,6 @@ enum FeedError: LocalizedError {
         case .malformed: return "Не удалось прочитать список заявок."
         case .http(let code): return "Сервер вернул код \(code)."
         case .tooLarge: return "Превышен размер списка заявок."
-        }
-    }
-}
-
-final class TicketParser {
-    private let importer = PDImporter()
-
-    func decode(_ data: Data) async throws -> [Ticket] {
-        let rows: [[String: String]] = try await withCheckedThrowingContinuation { continuation in
-            // The importer's cancellation contract suppresses callbacks. Always let
-            // this small parse finish so the continuation resumes exactly once.
-            _ = importer.parse(data: data) { records, error in
-                if let records {
-                    continuation.resume(returning: records)
-                } else {
-                    continuation.resume(throwing: error ?? FeedError.malformed)
-                }
-            }
-        }
-        let clock = ISO8601DateFormatter()
-        return try rows.map { try Ticket(fields: $0, clock: clock) }.sorted {
-            if $0.updatedAt == $1.updatedAt { return $0.id < $1.id }
-            return $0.updatedAt > $1.updatedAt
         }
     }
 }
