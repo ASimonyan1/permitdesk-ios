@@ -20,8 +20,11 @@ jobs:
       - name: Generate project
         run: |
           xcodebuild -version
-          command -v xcodegen || brew install xcodegen
-          xcodegen generate
+          zip="$RUNNER_TEMP/xcodegen.zip"
+          curl -fsSL --retry 3 https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.artifactbundle.zip -o "$zip"
+          echo "ff0f326038509375ba0406181d6c3c395250c0a451e0a4cf4e7f918a6ee27529  $zip" | shasum -a 256 -c -
+          unzip -q "$zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/xcodegen.artifactbundle/xcodegen-2.49.1-macosx/bin/xcodegen" generate
       - name: Select an available iPhone
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 scripts/device.py)

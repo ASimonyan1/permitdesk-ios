@@ -5,6 +5,7 @@ on:
     paths-ignore:
       - "docs/**"
       - "*.md"
+      - ".github/workflows/ios.yml"
   pull_request:
   workflow_dispatch:
 permissions:
