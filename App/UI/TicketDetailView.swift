@@ -66,6 +66,7 @@ struct TicketDetailView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
+                .accessibilityLabel(Text(saved ? "Убрать из закладок" : "Добавить в закладки"))
                 .accessibilityIdentifier("ticket.bookmark.toggle")
             }
             .padding(20)

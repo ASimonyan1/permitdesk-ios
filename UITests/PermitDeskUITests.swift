@@ -8,6 +8,7 @@ final class PermitDeskUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU"]
         app.launch()
         XCTAssertTrue(element("ticket.PD-1042").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["ticket.refresh"].waitForExistence(timeout: 5))
     }
 
     func testBookmarkRoundTripAcrossTabs() {

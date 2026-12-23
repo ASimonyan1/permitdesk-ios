@@ -68,7 +68,10 @@ private struct TicketBrowser: View {
             title: "Ничего не найдено",
             message: "Измените запрос или выберите другой статус.",
             actionTitle: "Сбросить фильтры",
-            action: { query = ""; status = nil }
+            action: {
+                query = ""
+                status = nil
+            }
         )
     }
 
@@ -150,6 +153,7 @@ private struct TicketBrowser: View {
                         } label: {
                             Label("Обновить заявки", systemImage: "arrow.clockwise")
                         }
+                        .accessibilityIdentifier("ticket.refresh")
                     }
                 }
             }
